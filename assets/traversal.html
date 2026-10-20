@@ -1,0 +1,430 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tactile Maze Traversal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: one stage that reproduces the CAD render (white field, legend top-right), controls beneath.
+   Deliberately single-theme: the render is a white CAD view, so the page stays white in both themes. */
+:root {
+  --bg: #ffffff;
+  --fg: #1d1f21;
+  --muted: #6d7174;
+  --line: #e0e2e3;
+  --start: #6aa84f;
+  --target: #e53935;
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--sans); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px; }
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 12px; }
+.stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 518 / 420; container-type: inline-size; }
+#c { width: 100%; height: 100%; display: block; }
+.legend { position: absolute; left: 62%; top: 13.7%; display: grid; gap: 4.2cqw; font-size: 3.3cqw; line-height: 1; }
+.legend div { display: flex; align-items: center; gap: 2.2cqw; }
+.dot { width: 3.6cqw; height: 3.6cqw; border-radius: 50%; flex: none; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+button { font: 500 13px var(--sans); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--start); outline-offset: 2px; }
+#scrub { flex: 1; min-width: 140px; accent-color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <div class="stage">
+    <canvas id="c" aria-label="3D maze with a handle moving from the start cell to the target cell"></canvas>
+    <div class="legend">
+      <div><span class="dot" style="background:var(--start)"></span>Start position</div>
+      <div><span class="dot" style="background:var(--target)"></span>Target position</div>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play" type="button">Pause</button>
+    <button id="restart" type="button">Restart</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Animation progress">
+    <label><input id="show-hand" type="checkbox"> Show hand</label>
+    <span id="hand-status" role="status"></span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="./right-hand-data.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0xffffff, 1);
+  const scene = new THREE.Scene();
+
+  // World axes: x = cell column i (toward the back-right corner on screen),
+  // z = cell row j (toward the front), y = up. Plate top is y = 0.
+  const N = 6, GAP = 0.03;
+  const BASE = 10, BASE_T = 2.1;
+  const WALL_TOP = -0.18;   // raised pixels: just below the plate surface
+  const FLOOR_TOP = -0.9;   // lowered channel pixels
+  const cx = (i) => i + 0.5 - N / 2, cz = (j) => j + 0.5 - N / 2;
+
+  // Cell types read off the reference render: W = raised pixel, F = lowered channel pixel, E = open (no pixel)
+  const LAYOUT = [
+    // i: 0    1    2    3    4    5
+    ['E', 'E', 'E', 'W', 'W', 'W'],  // j = 0 (back row)
+    ['W', 'W', 'E', 'W', 'W', 'W'],  // j = 1
+    ['W', 'W', 'E', 'W', 'W', 'W'],  // j = 2
+    ['W', 'E', 'E', 'W', 'W', 'W'],  // j = 3
+    ['W', 'E', 'W', 'W', 'W', 'W'],  // j = 4
+    ['W', 'E', 'E', 'E', 'E', 'E'],  // j = 5 (front row)
+  ];
+  const PATH = [[0, 0], [2, 0], [2, 3], [1, 3], [1, 5], [5, 5]]; // [i, j] corners of the route
+
+  const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const matBody = mat(0x8d8983);
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x2e2c2a, transparent: true, opacity: 0.55 });
+  const box = (w, h, d, x, y, z, m = matBody) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat));
+    scene.add(mesh); return mesh;
+  };
+
+  // Plate: one solid square with a 6x6 through-pocket (pocket sits slightly toward the back)
+  const OFF_X = -0.19, OFF_Z = 0.22; // plate centre relative to pocket centre, measured from the render
+  const shape = new THREE.Shape();
+  const x0 = OFF_X - BASE / 2, x1 = OFF_X + BASE / 2, z0 = OFF_Z - BASE / 2, z1 = OFF_Z + BASE / 2;
+  shape.moveTo(x0, z0); shape.lineTo(x1, z0); shape.lineTo(x1, z1); shape.lineTo(x0, z1); shape.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(-N / 2, -N / 2); hole.lineTo(-N / 2, N / 2); hole.lineTo(N / 2, N / 2); hole.lineTo(N / 2, -N / 2); hole.closePath();
+  shape.holes.push(hole);
+  const plateGeo = new THREE.ExtrudeGeometry(shape, { depth: BASE_T, bevelEnabled: false });
+  plateGeo.rotateX(Math.PI / 2); // shape y -> world z, extrude goes downward from y = 0
+  const plate = new THREE.Mesh(plateGeo, matBody);
+  plate.add(new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo, 20), edgeMat));
+  scene.add(plate);
+
+  // Pixels (pins) filling the pocket from below. Every pin rests at the lowered height;
+  // the 'W' pins get actuated up to the raised height at the start of each run.
+  const LIFT = WALL_TOP - FLOOR_TOP;
+  const lifters = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const up = LAYOUT[j][i] === 'W';
+    const top = up ? WALL_TOP : FLOOR_TOP, bottom = -BASE_T;
+    const m = box(1 - GAP, top - bottom, 1 - GAP, cx(i), (top + bottom) / 2, cz(j));
+    if (up) {
+      const jitter = ((i * 7 + j * 13) % 5) / 5;          // fixed, slightly irregular firing order
+      lifters.push({ m, raisedY: m.position.y, delay: (i + j) / 10 + jitter * 0.25 });
+    }
+  }
+  const setLift = (t) => { // t in seconds since actuation began; negative = all lowered
+    const DUR = 0.45, SPREAD = 1.6;
+    for (const L of lifters) {
+      const x = Math.min(1, Math.max(0, (t - L.delay * SPREAD) / DUR));
+      const e = 1 - Math.pow(1 - x, 3);
+      L.m.position.y = L.raisedY - LIFT * (1 - e);
+    }
+  };
+
+  // Start / target markers on the channel floor
+  const marker = ([i, j], color) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 40), new THREE.MeshBasicMaterial({ color }));
+    m.position.set(cx(i), FLOOR_TOP + 0.02, cz(j)); scene.add(m);
+  };
+  marker(PATH[0], 0x6aa84f);
+  marker(PATH[PATH.length - 1], 0xe53935);
+
+  // Handle: a long square bar lying just above the plate, pointing toward the front,
+  // with a peg under its tip that rides in the channel
+  const handle = new THREE.Group(); scene.add(handle);
+  const yaw = new THREE.Group(); yaw.rotation.y = 0.032; handle.add(yaw); // bar angle in the render
+  const BAR_W = 0.42, BAR_L = 11.2, BAR_Y = 0.32;
+  const addTo = (g, w, h, d, x, y, z, material = matBody) => {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const m = new THREE.Mesh(geo, material); m.position.set(x, y, z);
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat)); g.add(m);
+  };
+  const GRIP_L = 3;
+  const gripMaterial = new THREE.MeshLambertMaterial({ color: 0xffd600 });
+  addTo(yaw, BAR_W, BAR_W, BAR_L - GRIP_L, 0, BAR_Y, (BAR_L - GRIP_L) / 2 - BAR_W / 2);
+  addTo(yaw, BAR_W, BAR_W, GRIP_L, 0, BAR_Y, BAR_L - BAR_W / 2 - GRIP_L / 2, gripMaterial);
+  addTo(yaw, BAR_W * 0.8, BAR_Y - FLOOR_TOP, BAR_W * 0.8, 0, (BAR_Y + FLOOR_TOP) / 2 + 0.05, 0);
+
+  // The WebXR hand stores joints as siblings. Reparent them while preserving
+  // their bind transforms so curling a joint also moves the rest of its finger.
+  const handLoader = new THREE.GLTFLoader();
+  const handStatus = document.getElementById('hand-status');
+  const showHand = document.getElementById('show-hand');
+  let handGroup;
+  showHand.checked = false;
+  showHand.addEventListener('change', () => {
+    if (handGroup) handGroup.visible = showHand.checked;
+  });
+  const installHand = (gltf) => {
+    const model = gltf.scene;
+    model.updateMatrixWorld(true);
+    const chains = [
+      ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
+      ...['index', 'middle', 'ring', 'pinky'].map(f => [
+        `${f}-finger-metacarpal`, `${f}-finger-phalanx-proximal`,
+        `${f}-finger-phalanx-intermediate`, `${f}-finger-phalanx-distal`, `${f}-finger-tip`
+      ])
+    ];
+    for (const chain of chains) {
+      for (let i = 1; i < chain.length; i++) {
+        model.getObjectByName(chain[i - 1]).attach(model.getObjectByName(chain[i]));
+      }
+    }
+    // Explicit joint angles in RADIANS relative to the model's rest pose.
+    // Each entry is [flexion, spread]; positive flexion curls toward the palm.
+    // Tips are terminal markers, so their rotations are left at zero.
+    const fingerAngles = {
+      thumb: {
+        metacarpal: [0, 0], proximal: [0.16875, 0], distal: [1.4, 0], tip: [0, 0]
+      },
+      index: {
+        metacarpal: [0, 0], proximal: [0.4, 0], intermediate: [1.4, 0], distal: [1.4, 0], tip: [0, 0]
+      },
+      middle: {
+        metacarpal: [0, 0], proximal: [0.3, 0.65], intermediate: [1.6, 0], distal: [1.4, 0], tip: [0, 0]
+      },
+      ring: {
+        metacarpal: [0, 0], proximal: [0.6, 0.7], intermediate: [1.5, 1], distal: [1.6, 0.5], tip: [-1, 0]
+      },
+      pinky: {
+        metacarpal: [0, 0], proximal: [0.6, 0.7], intermediate: [1.6, 1], distal: [1.6, 0.5], tip: [-1, 0]
+      }
+    };
+    // Save flexion axes in the REST pose. In this right-hand model the palm
+    // faces -X: fingers must curl about -Z, not +Z (which bends them backward).
+    const joints = new Map();
+    chains.forEach((chain, finger) => {
+      for (const name of chain) {
+        const bone = model.getObjectByName(name);
+        const axis = new THREE.Vector3(...(finger === 0 ? [-1, 0, 0] : [0, 0, -1]))
+          .applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()).invert());
+        const spreadAxis = new THREE.Vector3(1, 0, 0)
+          .applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()).invert());
+        joints.set(name, { bone, axis, spreadAxis, spread: 0, rest: bone.quaternion.clone(), angle: 0 });
+      }
+    });
+    const bend = (joint, angle) => {
+      joint.angle = angle;
+      joint.bone.quaternion.copy(joint.rest).multiply(
+        new THREE.Quaternion().setFromAxisAngle(joint.spreadAxis, joint.spread)
+      ).multiply(
+        new THREE.Quaternion().setFromAxisAngle(joint.axis, angle)
+      );
+      model.updateMatrixWorld(true);
+    };
+    for (const [finger, angles] of Object.entries(fingerAngles)) {
+      const prefix = finger === 'thumb' ? 'thumb' : `${finger}-finger`;
+      for (const [segment, [angle, spread]] of Object.entries(angles)) {
+        const name = segment === 'metacarpal' || segment === 'tip'
+          ? `${prefix}-${segment}` : `${prefix}-phalanx-${segment}`;
+        const joint = joints.get(name);
+        joint.spread = spread;
+        bend(joint, angle);
+      }
+    }
+    model.traverse(object => {
+      if (object.isMesh) {
+        object.material = new THREE.MeshLambertMaterial({ color: 0xe2ad8d, skinning: !!object.isSkinnedMesh });
+        object.frustumCulled = false;
+      }
+    });
+    model.rotation.x = Math.PI / 2; // fingers point toward the maze
+    model.scale.setScalar(26); // larger hand; model units are metres
+    model.updateMatrixWorld(true);
+    const knuckle = model.getObjectByName('index-finger-phalanx-proximal')
+      .getWorldPosition(new THREE.Vector3());
+    model.position.copy(new THREE.Vector3(0.9, -0.1, 10.4).sub(knuckle));
+    model.updateMatrixWorld(true);
+
+    // Pitch around the grip so the wrist lowers without shifting the grasp.
+    const handPitch = new THREE.Group();
+    handPitch.position.set(0, BAR_Y, 10.2);
+    handPitch.rotation.x = THREE.MathUtils.degToRad(-30);
+    model.position.sub(handPitch.position);
+    handPitch.add(model);
+    handGroup = handPitch;
+    handGroup.visible = showHand.checked;
+    yaw.add(handPitch);
+    handStatus.textContent = '';
+  };
+  const handLoadError = (error) => {
+    console.error('Unable to load right.glb:', error);
+    handStatus.textContent = 'Unable to load the hand model.';
+  };
+  handStatus.textContent = 'Loading hand…';
+  if (location.protocol === 'file:') {
+    // Browsers block fetch(file://). This byte-for-byte copy of right.glb lets
+    // the animation also work when opened directly without a local server.
+    try {
+      const bytes = Uint8Array.from(atob(window.RIGHT_HAND_GLB), c => c.charCodeAt(0));
+      handLoader.parse(bytes.buffer, '', installHand, handLoadError);
+    } catch (error) { handLoadError(error); }
+  } else {
+    handLoader.load('./right.glb', installHand, undefined, handLoadError);
+  }
+
+  // Lighting tuned to the render: bright tops, darker side faces
+  scene.add(new THREE.AmbientLight(0xffffff, 0.36));
+  const key = new THREE.DirectionalLight(0xffffff, 0.52); key.position.set(-1.5, 10, -2); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.12); fill.position.set(-4, 2, 6); scene.add(fill);
+
+  // Camera measured from the render: screen-right and screen-up vectors in world units
+  const right = new THREE.Vector3(19, 0, 13.8).normalize();
+  const up = new THREE.Vector3(11.4, 13.2, -15.7).normalize();
+  const toViewer = new THREE.Vector3().crossVectors(right, up).normalize();
+  // Fit the frame so the plate lands where it sits in the 518x370 reference render
+  // (plate spans x 47..375 and y 46..343 there)
+  const corners = [];
+  for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, -BASE_T])
+    corners.push(new THREE.Vector3(x, y, z));
+  const xs = corners.map(v => v.dot(right)), ys = corners.map(v => v.dot(up));
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const REF_W = 518, REF_H = 420, RX0 = 47, RX1 = 375, RY0 = 46, RY1 = 343;
+  const PX = (RX1 - RX0) / (maxX - minX); // reference pixels per world unit
+  const left = minX - RX0 / PX, top = maxY + RY0 / PX;
+  const camera = new THREE.OrthographicCamera(left, left + REF_W / PX, top, top - REF_H / PX, -100, 100);
+  camera.up.copy(up);
+  camera.position.copy(toViewer).multiplyScalar(40);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+
+  const resize = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false);
+  };
+  new ResizeObserver(resize).observe(canvas); resize();
+
+  // ---- Handle trajectory: a simulated, tactile-only reach ----
+  // The handle chases a moving "intent" point with a springy, slightly noisy controller.
+  // The intent overshoots each corner and drifts sideways, so the peg runs into the raised
+  // pixels, bounces off, hesitates, and then finds the turn, instead of tracing a perfect line.
+  const pts = PATH.map(([i, j]) => new THREE.Vector3(cx(i), 0, cz(j)));
+  const rng = (() => { let a = 0x9e3779b9 ^ 20261018; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  const gauss = () => Math.sqrt(-2 * Math.log(rng() + 1e-9)) * Math.cos(2 * Math.PI * rng());
+
+  const isWall = (i, j) => i < 0 || j < 0 || i >= N || j >= N || LAYOUT[j][i] === 'W';
+  const PEG = BAR_W * 0.4 + 0.01; // half-width of the peg footprint
+  const collide = (p, v) => {      // push the peg out of raised pixels; returns impact speed
+    let hit = 0;
+    const ci = Math.floor(p.x + N / 2), cj = Math.floor(p.y + N / 2);
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+      if (!isWall(i, j)) continue;
+      const bx0 = i - N / 2, bx1 = bx0 + 1, bz0 = j - N / 2, bz1 = bz0 + 1;
+      const ox = Math.min(p.x + PEG, bx1) - Math.max(p.x - PEG, bx0);
+      const oz = Math.min(p.y + PEG, bz1) - Math.max(p.y - PEG, bz0);
+      if (ox <= 0 || oz <= 0) continue;
+      if (ox < oz) {
+        const dir = p.x < (bx0 + bx1) / 2 ? -1 : 1; p.x += dir * ox;
+        if (v.x * dir < 0) { hit = Math.max(hit, Math.abs(v.x)); v.x = -v.x * 0.35; v.y *= 0.8; }
+      } else {
+        const dir = p.y < (bz0 + bz1) / 2 ? -1 : 1; p.y += dir * oz;
+        if (v.y * dir < 0) { hit = Math.max(hit, Math.abs(v.y)); v.y = -v.y * 0.35; v.x *= 0.8; }
+      }
+    }
+    return hit;
+  };
+
+  // Intent route: overshoot every corner into the wall before turning
+  const route = [new THREE.Vector2(pts[0].x, pts[0].z)];
+  for (let k = 1; k < pts.length; k++) {
+    const a2 = new THREE.Vector2(pts[k - 1].x, pts[k - 1].z), b2 = new THREE.Vector2(pts[k].x, pts[k].z);
+    if (k < pts.length - 1) {
+      const dir = b2.clone().sub(a2).normalize();
+      route.push(b2.clone().addScaledVector(dir, 0.4 + 0.15 * rng()));
+    }
+    route.push(b2);
+  }
+  const rLen = []; let rTotal = 0;
+  for (let k = 1; k < route.length; k++) { const l = route[k].distanceTo(route[k - 1]); rLen.push(l); rTotal += l; }
+  const routeAt = (d) => {
+    d = Math.min(Math.max(d, 0), rTotal);
+    for (let k = 0; k < rLen.length; k++) {
+      if (d <= rLen[k] || k === rLen.length - 1) {
+        const t = Math.min(1, d / rLen[k]);
+        return { p: route[k].clone().lerp(route[k + 1], t), dir: route[k + 1].clone().sub(route[k]).normalize() };
+      }
+      d -= rLen[k];
+    }
+  };
+
+  const traj = []; // samples at 60 Hz: {x, z, vx, vz}
+  {
+    const DT = 1 / 240, K = 34, C = 10.5;
+    const p = route[0].clone(), v = new THREE.Vector2();
+    let s = 0, lat = 0, pause = 0, settle = 0, t = 0, nextSample = 0;
+    const force = new THREE.Vector2();
+    while (t < 30) {
+      const done = s >= rTotal;
+      if (pause > 0) pause -= DT;
+      else if (!done) s += DT * (1.4 + 0.3 * Math.sin(t * 1.3));
+      lat += (-lat * 1.5) * DT + 0.16 * Math.sqrt(DT) * gauss(); // sideways wander
+      const { p: goal, dir } = routeAt(s + (done ? 0 : 0.3));
+      if (!done) goal.add(new THREE.Vector2(-dir.y, dir.x).multiplyScalar(lat));
+      force.copy(goal).sub(p).multiplyScalar(K).addScaledVector(v, -C);
+      if (!done) force.add(new THREE.Vector2(gauss(), gauss()).multiplyScalar(0.7));
+      v.addScaledVector(force, DT);
+      p.addScaledVector(v, DT);
+      const hit = collide(p, v);
+      if (hit > 0.35 && pause <= 0) pause = 0.18 + 0.25 * rng();   // bump -> brief hesitation
+      t += DT;
+      if (t >= nextSample) { traj.push({ x: p.x, z: p.y, vx: v.x, vz: v.y }); nextSample += 1 / 60; }
+      if (done) { if (p.distanceTo(goal) < 0.02 && v.length() < 0.05) settle += DT; if (settle > 0.25) break; }
+    }
+  }
+  const trajAt = (t) => {
+    const f = Math.min(traj.length - 1, Math.max(0, t * 60)), k = Math.floor(f), u = f - k;
+    const A = traj[k], B = traj[Math.min(traj.length - 1, k + 1)];
+    return { x: A.x + (B.x - A.x) * u, z: A.z + (B.z - A.z) * u, vx: A.vx + (B.vx - A.vx) * u };
+  };
+  const SIM = (traj.length - 1) / 60;
+
+  // Timeline: flat -> pins actuate -> hold at start -> travel -> hold at target
+  //           -> pins retract -> handle glides back to start over the flat surface
+  const TRAVERSAL_SPEED = 2;
+  const FLAT = 0.7, RAISE = 2.6, HOLD0 = 0.6, MOVE = SIM / TRAVERSAL_SPEED, HOLD1 = 1.2, LOWER = 0.9, BACK = 1.4;
+  const T_RAISE = FLAT, T_MOVE = T_RAISE + RAISE + HOLD0, T_END = T_MOVE + MOVE,
+        T_LOWER = T_END + HOLD1, T_BACK = T_LOWER + LOWER, CYCLE = T_BACK + BACK;
+  const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let time = reduce ? T_MOVE : 0, playing = !reduce, last = performance.now();
+
+  const playBtn = document.getElementById('play'), scrub = document.getElementById('scrub');
+  playBtn.textContent = playing ? 'Pause' : 'Play';
+
+  const draw = () => {
+    const clamp = (x) => Math.min(1, Math.max(0, x));
+    if (time < T_LOWER) setLift(time - T_RAISE);
+    else for (const L of lifters) {
+      const e = ease(clamp((time - T_LOWER) / LOWER));
+      L.m.position.y = L.raisedY - LIFT * e;
+    }
+    let x, z, vx = 0;
+    if (time < T_BACK) ({ x, z, vx } = trajAt((time - T_MOVE) * TRAVERSAL_SPEED));
+    else {
+      const e = ease(clamp((time - T_BACK) / BACK)), endP = traj[traj.length - 1];
+      x = endP.x + (pts[0].x - endP.x) * e; z = endP.z + (pts[0].z - endP.z) * e;
+    }
+    if (time >= T_BACK || time < T_MOVE) vx = 0;
+    handle.position.set(x, 0, z);
+    yaw.rotation.y = 0.032 - 0.025 * Math.max(-1.5, Math.min(1.5, vx)); // bar swings a little during traversal
+    scrub.value = Math.round(time / CYCLE * 1000);
+    renderer.render(scene, camera);
+  };
+  const loop = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { time += dt; if (time > CYCLE) time = 0; }
+    draw(); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; });
+  document.getElementById('restart').addEventListener('click', () => { time = 0; playing = true; playBtn.textContent = 'Pause'; });
+  scrub.addEventListener('input', () => { time = scrub.value / 1000 * CYCLE; playing = false; playBtn.textContent = 'Play'; });
+})();
+</script>
+
+</body></html>
