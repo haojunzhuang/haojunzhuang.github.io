@@ -1,38 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Research Digest - 2026-11-27</title>
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #ffffff; --fg: #1a1a1a; --muted: #666; --border: #e2e2e2;
-    --accent: #2b5fd9; --tag-bg: #eef2fc; --tag-fg: #2b5fd9;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #141414; --fg: #e6e6e6; --muted: #9a9a9a; --border: #2a2a2a;
-      --accent: #7fa8ff; --tag-bg: #1d2740; --tag-fg: #a9c2ff; }
-  }
-  body { background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; line-height: 1.5; }
-  h1 { font-size: 1.5rem; margin-bottom: 4px; }
-  .subtitle { color: var(--muted); margin-bottom: 32px; }
-  h2 { font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 36px; }
-  .hint { color: var(--muted); font-size: 0.9rem; margin-top: -4px; }
-  ul.entries { list-style: none; padding: 0; margin: 12px 0 0; }
-  li.entry { padding: 12px 0; border-bottom: 1px solid var(--border); }
-  li.entry:last-child { border-bottom: none; }
-  a.title { color: var(--accent); text-decoration: none; font-weight: 600; }
-  a.title:hover { text-decoration: underline; }
-  .meta { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
-  .tags { margin-top: 6px; }
-  .tag { display: inline-block; background: var(--tag-bg); color: var(--tag-fg);
-    font-size: 0.75rem; border-radius: 10px; padding: 2px 8px; margin: 2px 4px 0 0; }
-  .priority-match { font-size: 0.8rem; color: var(--muted); margin-top: 4px; font-style: italic; }
+:root { color-scheme: light dark; --bg: #fff; --fg: #1a1a1a; --muted: #606060; --line: #ddd; --accent: #2459bd; }
+@media(prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #eee; --muted: #aaa; --line: #444; --accent: #9bbaff; } }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 760px; margin: auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.5rem; margin-bottom: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+.articles { list-style: none; padding: 0; } .article { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.score { font-size: 1.6rem; font-weight: 700; } .score span { font-size: .9rem; font-weight: 400; }
+.title { color: var(--accent); font-weight: 600; font-size: 1.1rem; text-decoration: none; } .title:hover { text-decoration: underline; }
+.breakdown { padding-left: 20px; font-size: .95rem; } .equation { font-variant-numeric: tabular-nums; } .source { margin-bottom: 0; }
 </style>
-</head>
-<body>
+</head><body>
 <!-- digest-navigation:start -->
 <nav aria-label="Digest history" style="margin: 0 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
   <label for="digest-day">Saved day</label>
@@ -43,98 +25,90 @@
   <a href="index.html">Browse archive</a>
 </nav>
 <!-- digest-navigation:end -->
-  <h1>Research Digest</h1>
-  <div class="subtitle">2026-11-27 &middot; 11 new article(s) this run</div>
-  <section><h2 id="priority">00 &middot; Priority (read first)</h2><ul class="entries">
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.25.768094v1?rss=1" target="_blank" rel="noopener">Functional balance between inhibitory and disinhibitory pathways predicts the heterogeneous effects of arousal on cortical timescales</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          <div class="priority-match">priority match: Brain-inspired AI</div>
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769545v1?rss=1" target="_blank" rel="noopener">Ongoing activity in anatomically recurrent cortex is predominantly feedforward</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          <div class="priority-match">priority match: Brain-inspired AI</div>
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.25.769115v1?rss=1" target="_blank" rel="noopener">Microglia target parvalbumin-expressing interneurons and tune gamma oscillations through P2Y12-dependent IL-1 receptor signaling</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          <div class="priority-match">priority match: Brain-inspired AI</div>
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769379v1?rss=1" target="_blank" rel="noopener">Brain rhythms during Instagram Reels viewing and subsequent performance on sustained attention and working memory: an EEG study</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"><span class="tag">09-Cognitive-AI</span></div>
-          <div class="priority-match">priority match: Neuro x Hardware</div>
-        </li></ul></section><section><h2>09-Cognitive-AI &middot; Cognitive AI</h2><ul class="entries">
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.27.769602v1?rss=1" target="_blank" rel="noopener">Acute Effects of Prolonged Intermittent Theta Burst Stimulation on Cortical Excitability: A Randomized Crossover TMS-EEG Study</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"><span class="tag">09-Cognitive-AI</span></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769379v1?rss=1" target="_blank" rel="noopener">Brain rhythms during Instagram Reels viewing and subsequent performance on sustained attention and working memory: an EEG study</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"><span class="tag">09-Cognitive-AI</span></div>
-          
-        </li></ul></section><section><h2>Unsorted (9)</h2><p class="hint">No keyword match - skim before ignoring, terminology may be unfamiliar.</p><ul class="entries">
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769431v1?rss=1" target="_blank" rel="noopener">Mechanical role of dural structures and tumor material heterogeneity in brain tumor mass effect</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769461v1?rss=1" target="_blank" rel="noopener">SHANK3-actin cytoskeleton coupling regulates nanoscale remodelling of the postsynaptic density</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.25.768094v1?rss=1" target="_blank" rel="noopener">Functional balance between inhibitory and disinhibitory pathways predicts the heterogeneous effects of arousal on cortical timescales</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769545v1?rss=1" target="_blank" rel="noopener">Ongoing activity in anatomically recurrent cortex is predominantly feedforward</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.25.769115v1?rss=1" target="_blank" rel="noopener">Microglia target parvalbumin-expressing interneurons and tune gamma oscillations through P2Y12-dependent IL-1 receptor signaling</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769462v1?rss=1" target="_blank" rel="noopener">Conditional feature importance with error control for machine-learning-based biomarker discovery in Alzheimer&#x27;s disease</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769554v1?rss=1" target="_blank" rel="noopener">Focused Ultrasound Neuromodulation: Disentangling Neural Signals from Mechanical Artifacts</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.25.769330v1?rss=1" target="_blank" rel="noopener">Scale-dependent predictability of microscopic brain structure from MRI using paired PS-OCT</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li>
-        <li class="entry">
-          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.27.769678v1?rss=1" target="_blank" rel="noopener">Optimisation of femtosecond dispersion compensation at the sample using side-view two-photon fluorescence imaging</a>
-          <div class="meta">bioRxiv - Neuroscience &middot; 2026-11-27</div>
-          <div class="tags"></div>
-          
-        </li></ul></section>
-</body>
-</html>
+<h1>Research Digest</h1><p class="muted">2026-11-27 · 12 articles · Highest relevance score first</p>
+<ol class="articles"><li class="article">
+          <div class="score">21 <span>points</span></div>
+          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.26.769384v1?rss=1" target="_blank" rel="noopener">Network size regulates the balance between reuse and reconstruction of neural dynamics during reversal learning</a>
+          <p class="muted">bioRxiv - Neuroscience · 2026-11-27</p>
+          <ul class="breakdown"><li>Neural decoding <strong>+9</strong> <span class="muted">— matched “population dynamics”</span></li><li>Computational neuroscience <strong>+8</strong> <span class="muted">— matched “neural dynamics”</span></li><li>Machine learning <strong>+4</strong> <span class="muted">— matched “neural networks”</span></li></ul>
+          <p class="equation">+9 +8 +4 = <strong>21 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">10 <span>points</span></div>
+          <a class="title" href="https://iopscience.iop.org/article/10.1088/1741-2552/aec198" target="_blank" rel="noopener">A translational platform for brain-computer interfaces and adaptive neuromodulation: technical characterization, long-term validation, and implementation of the CorTec Brain Interchange–BCI2000 ecosystem</a>
+          <p class="muted">Journal of Neural Engineering · 2026-11-26T00:00:00Z</p>
+          <ul class="breakdown"><li>Brain–computer interface <strong>+10</strong> <span class="muted">— matched “brain-computer interfaces”</span></li></ul>
+          <p class="equation">+10 = <strong>10 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">10 <span>points</span></div>
+          <a class="title" href="https://iopscience.iop.org/article/10.1088/1741-2552/aebb67" target="_blank" rel="noopener">Bipolar intracortical microstimulation expands the repertoire of neuronal activation patterns</a>
+          <p class="muted">Journal of Neural Engineering · 2026-11-27T00:00:00Z</p>
+          <ul class="breakdown"><li>Brain–computer interface <strong>+10</strong> <span class="muted">— matched “intracortical”</span></li></ul>
+          <p class="equation">+10 = <strong>10 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">10 <span>points</span></div>
+          <a class="title" href="https://iopscience.iop.org/article/10.1088/1741-2552/aec32c" target="_blank" rel="noopener">Long-term stability of cellular-resolution brain-computer interface recordings after stroke</a>
+          <p class="muted">Journal of Neural Engineering · 2026-11-27T00:00:00Z</p>
+          <ul class="breakdown"><li>Brain–computer interface <strong>+10</strong> <span class="muted">— matched “brain-computer interface”</span></li></ul>
+          <p class="equation">+10 = <strong>10 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">10 <span>points</span></div>
+          <a class="title" href="https://iopscience.iop.org/article/10.1088/1741-2552/aec049" target="_blank" rel="noopener">Lower frequency ECoG features improve longitudinal stability of speech and hand-grasp detection in a patient with progressive ALS</a>
+          <p class="muted">Journal of Neural Engineering · 2026-11-25T00:00:00Z</p>
+          <ul class="breakdown"><li>Brain–computer interface <strong>+10</strong> <span class="muted">— matched “ECoG”</span></li></ul>
+          <p class="equation">+10 = <strong>10 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">10 <span>points</span></div>
+          <a class="title" href="https://iopscience.iop.org/article/10.1088/1741-2552/aec199" target="_blank" rel="noopener">The potential of transcranial direct current stimulation to enhance P300-based brain–computer interface speller performance: a feasibility study</a>
+          <p class="muted">Journal of Neural Engineering · 2026-11-24T00:00:00Z</p>
+          <ul class="breakdown"><li>Brain–computer interface <strong>+10</strong> <span class="muted">— matched “brain–computer interface”</span></li></ul>
+          <p class="equation">+10 = <strong>10 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">9 <span>points</span></div>
+          <a class="title" href="https://iopscience.iop.org/article/10.1088/1741-2552/aec2a9" target="_blank" rel="noopener">Space-by-time semi-NMF: a decomposition approach for single-trial neural decoding</a>
+          <p class="muted">Journal of Neural Engineering · 2026-11-26T00:00:00Z</p>
+          <ul class="breakdown"><li>Neural decoding <strong>+9</strong> <span class="muted">— matched “neural decoding”</span></li></ul>
+          <p class="equation">+9 = <strong>9 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">8 <span>points</span></div>
+          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.09.765129v1?rss=1" target="_blank" rel="noopener">Closed-loop control of sensorimotor aperiodic neural dynamics can manipulate excitatory-inhibitory balance in humans</a>
+          <p class="muted">bioRxiv - Neuroscience · 2026-11-27</p>
+          <ul class="breakdown"><li>Computational neuroscience <strong>+8</strong> <span class="muted">— matched “neural dynamics”</span></li></ul>
+          <p class="equation">+8 = <strong>8 points</strong></p>
+          <p class="muted source">Title only — no saved feed text for this article.</p>
+        </li><li class="article">
+          <div class="score">8 <span>points</span></div>
+          <a class="title" href="https://www.science.org/doi/abs/10.1126/sciadv.aei3204?af=R" target="_blank" rel="noopener">Spectral dynamics reservoir computing: High-performance neuromorphic computation from coarse spectra</a>
+          <p class="muted">Science Advances · 2026-11-27T08:00:00Z</p>
+          <ul class="breakdown"><li>Neuromorphic computing <strong>+8</strong> <span class="muted">— matched “neuromorphic”</span></li></ul>
+          <p class="equation">+8 = <strong>8 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">4 <span>points</span></div>
+          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.10.765481v1?rss=1" target="_blank" rel="noopener">A Deep Learning Model for Quantifying and Mapping Human Spiral Ganglion Neurons (SGNs): The SGN Base Model</a>
+          <p class="muted">bioRxiv - Neuroscience · 2026-11-27</p>
+          <ul class="breakdown"><li>Machine learning <strong>+4</strong> <span class="muted">— matched “Deep Learning”</span></li></ul>
+          <p class="equation">+4 = <strong>4 points</strong></p>
+          <p class="muted source">Title only — no saved feed text for this article.</p>
+        </li><li class="article">
+          <div class="score">4 <span>points</span></div>
+          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.25.769190v1?rss=1" target="_blank" rel="noopener">A Spatiotemporal Code for Cognitive Flexibility in the Mid-Posterior Cerebellar Cortex</a>
+          <p class="muted">bioRxiv - Neuroscience · 2026-11-27</p>
+          <ul class="breakdown"><li>Machine learning <strong>+4</strong> <span class="muted">— matched “reinforcement learning”</span></li></ul>
+          <p class="equation">+4 = <strong>4 points</strong></p>
+          <p class="muted source">Title + available feed summary/content; full paper not inspected.</p>
+        </li><li class="article">
+          <div class="score">4 <span>points</span></div>
+          <a class="title" href="https://www.biorxiv.org/content/10.64898/2026.11.09.765087v1?rss=1" target="_blank" rel="noopener">Cross-Stream Self-Supervised Learning Inspired by Feature-Biased Visual Processing in the Brain</a>
+          <p class="muted">bioRxiv - Neuroscience · 2026-11-27</p>
+          <ul class="breakdown"><li>Machine learning <strong>+4</strong> <span class="muted">— matched “Self-Supervised Learning”</span></li></ul>
+          <p class="equation">+4 = <strong>4 points</strong></p>
+          <p class="muted source">Title only — no saved feed text for this article.</p>
+        </li></ol>
+</body></html>
