@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Interactive LDA covariance visualization</title>
+<title>2D LDA covariance visualization</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f8f8f8;color:#171717;margin:0;padding:20px}main{max-width:800px;margin:auto}h2{font-size:20px}article{background:white;border:1px solid #ddd;border-radius:18px;padding:20px}h3{font-size:17px;margin:0 0 12px}p,.legend,small{color:#666;font-size:14px}svg{width:100%;display:block;height:auto}.legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin:12px 0 20px}.key{display:inline-block;width:22px;vertical-align:middle;border-top:3px solid;margin-right:5px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}hr{border:0;border-top:1px solid #ddd;margin:20px 0}.row{display:flex;justify-content:space-between;align-items:center}input{width:100%;accent-color:#159947;margin:18px 0 4px}.ticks{display:flex;justify-content:space-between;font-size:12px}.formula{display:flex;align-items:center;justify-content:center;gap:12px;font:22px Georgia,serif;margin:28px 0}.matrix{border-left:1.5px solid;border-right:1.5px solid;padding:3px 9px;display:grid;grid-template-columns:repeat(2,auto);gap:3px 20px;text-align:center}.vector{grid-template-columns:1fr}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}.metrics strong{display:block;margin-top:8px;font-size:19px}button{background:white;border:1px solid #ccc;border-radius:7px;padding:7px 12px;cursor:pointer} @media(max-width:500px){body{padding:8px}article{padding:12px}.legend{font-size:12px}}
 </style>
 </head>
 <body><main>
+<nav><a href="index.html">Math visualizations</a> · <a href="lda3class.html">Three-class version</a></nav>
 <h2>Visualizing why LDA changes direction</h2>
 <article>
 <h3>Covariance vs. discriminant direction</h3>

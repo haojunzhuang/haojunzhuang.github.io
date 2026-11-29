@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-class LDA visualization</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f8f8f8;color:#171717;margin:0;padding:20px}main{max-width:800px;margin:auto}h2{font-size:20px}article{background:white;border:1px solid #ddd;border-radius:18px;padding:20px}h3{font-size:17px;margin:0 0 12px}p,.legend,small{color:#666;font-size:14px}svg{width:100%;display:block;height:auto}.legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin:12px 0 20px}.key{display:inline-block;width:22px;vertical-align:middle;border-top:3px solid;margin-right:5px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}hr{border:0;border-top:1px solid #ddd;margin:20px 0}.row{display:flex;justify-content:space-between;align-items:center}input{width:100%;accent-color:#159947;margin:18px 0 4px}.ticks{display:flex;justify-content:space-between;font-size:12px}.formula{display:flex;align-items:center;justify-content:center;gap:12px;font:22px Georgia,serif;margin:28px 0}.matrix{border-left:1.5px solid;border-right:1.5px solid;padding:3px 9px;display:grid;grid-template-columns:repeat(2,auto);gap:3px 20px;text-align:center}.vector{grid-template-columns:1fr}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}.metrics strong{display:block;margin-top:8px;font-size:19px}button{background:white;border:1px solid #ccc;border-radius:7px;padding:7px 12px;cursor:pointer} @media(max-width:500px){body{padding:8px}article{padding:12px}.legend{font-size:12px}}
+</style>
+</head>
+<body><main>
+<nav><a href="index.html">Math visualizations</a> · <a href="lda2d.html">Two-class version</a></nav>
+<h2>Three-class LDA in 2D</h2>
+<article>
+<h3>Covariance vs. classification regions</h3>
+<p>Class means and marginal variances remain fixed. Only the within-class correlation changes.</p>
+<svg id="plot" viewBox="0 0 720 580" role="img" aria-label="Three Gaussian classes, LDA classification regions and selected pairwise direction"></svg>
+<div class="legend"><span><i class="dot" style="background:#3279d6"></i>Class 1</span><span><i class="dot" style="background:#e18436"></i>Class 2</span><span><i class="dot" style="background:#9254bd"></i>Class 3</span><span><i class="key" style="border-color:#222;border-top-style:dashed"></i>Selected pair: mean difference</span><span><i class="key" style="border-color:#159947"></i>Selected pair: LDA direction</span><span><i class="key" style="border-color:#888;border-top-style:dashed"></i>Classification region edges</span></div>
+<p>Shaded regions show the class with the highest LDA score. Select a pair to compare its mean difference with its covariance-adjusted discriminant direction.</p>
+<label for="pair">Compare classes</label> <select id="pair"><option value="0,1">1 and 2</option><option value="0,2">1 and 3</option><option value="1,2">2 and 3</option></select>
+<hr>
+<div class="row"><label for="rho">Within-class correlation</label><strong id="rhoVal">0.70</strong></div>
+<input id="rho" type="range" min="-0.95" max="0.95" step="0.01" value="0.70">
+<div class="ticks"><span>−0.95</span><span>0</span><span>0.95</span></div>
+<div class="formula">Σ = <div class="matrix"><span>1</span><span id="c1"></span><span id="c2"></span><span>1</span></div></div>
+<div class="formula"><i>w</i> = <div class="matrix vector"><span id="w1"></span><span id="w2"></span></div></div>
+<div class="metrics"><div><small>Mean difference direction</small><strong id="meanAngle"></strong></div><div><small>LDA direction</small><strong id="angle"></strong></div></div>
+<p>Three Gaussian classes share covariance Σ and equal priors. LDA selects the largest score δₖ(x) = xᵀΣ⁻¹μₖ − ½μₖᵀΣ⁻¹μₖ. The selected pair has direction w = Σ⁻¹(μⱼ − μᵢ). Three classes can have up to two discriminant dimensions; there is no single shared discriminant direction.</p>
+<button id="reset">Reset correlation</button>
+</article></main>
+<script>
+const $ = id => document.getElementById(id);
+const svg = $('plot');
+const NS = 'http://www.w3.org/2000/svg';
+const means = [[-1,-0.5],[1,0.5],[0,2]];
+const colors = ['#3279d6','#e18436','#9254bd'];
+// Identical units on both axes preserve geometric angles.
+const scale = 62, cx = 380, cy = 280;
+const px = x => cx + scale*x, py = y => cy - scale*y;
+function el(tag, attrs, parent=svg){
+  const node=document.createElementNS(NS,tag);
+  for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  parent.appendChild(node); return node;
+}
+function line(x1,y1,x2,y2,attrs={},parent=svg){
+  return el('line',{x1:px(x1),y1:py(y1),x2:px(x2),y2:py(y2),...attrs},parent);
+}
+// Seeded random generator: observations remain consistent as rho changes.
+let seed=42;
+function uniform(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed+0.5)/4294967296;}
+function normalPair(){const r=Math.sqrt(-2*Math.log(uniform())),t=2*Math.PI*uniform();return [r*Math.cos(t),r*Math.sin(t)];}
+const samples=means.map(()=>Array.from({length:42},normalPair));
+function render(){
+  const r=Number($('rho').value);
+  // Pairwise discriminant: inverse shared covariance times mean difference.
+  const [i,j]=$('pair').value.split(',').map(Number);
+  const dx=means[j][0]-means[i][0], dy=means[j][1]-means[i][1];
+  const mx=(means[i][0]+means[j][0])/2, my=(means[i][1]+means[j][1])/2;
+  const wx=(dx-r*dy)/(1-r*r), wy=(dy-r*dx)/(1-r*r);
+  $('meanAngle').textContent=(Math.atan2(dy,dx)*180/Math.PI).toFixed(1)+'°';
+  const norm=Math.hypot(wx,wy), ux=wx/norm,uy=wy/norm;
+  $('rhoVal').textContent=r.toFixed(2);
+  $('c1').textContent=$('c2').textContent=r.toFixed(2);
+  $('w1').textContent=wx.toFixed(3);$('w2').textContent=wy.toFixed(3);
+  $('angle').textContent=(Math.atan2(wy,wx)*180/Math.PI).toFixed(1)+'°';
+  svg.replaceChildren();
+  const left=-4.8,right=4.8,bottom=-4,top=4;
+  const defs=el('defs',{});const clip=el('clipPath',{id:'plotClip'},defs);
+  el('rect',{x:px(left),y:py(top),width:(right-left)*scale,height:(top-bottom)*scale},clip);
+  const g=el('g',{'clip-path':'url(#plotClip)'});
+  // Clip the plot rectangle by all pairwise score inequalities for each class.
+  const weights=means.map(([x,y])=>[(x-r*y)/(1-r*r),(y-r*x)/(1-r*r)]);
+  const biases=means.map(([x,y],k)=>-.5*(x*weights[k][0]+y*weights[k][1]));
+  means.forEach((_,k)=>{
+    let polygon=[[left,bottom],[right,bottom],[right,top],[left,top]];
+    means.forEach((_,other)=>{
+      if(other===k)return;
+      const a=weights[k][0]-weights[other][0], b=weights[k][1]-weights[other][1], c=biases[k]-biases[other];
+      const clipped=[];
+      polygon.forEach((p,n)=>{
+        const q=polygon[(n+1)%polygon.length];
+        const fp=a*p[0]+b*p[1]+c, fq=a*q[0]+b*q[1]+c;
+        if(fp>=0)clipped.push(p);
+        if((fp>=0)!==(fq>=0)){
+          const t=fp/(fp-fq);
+          clipped.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+        }
+      });
+      polygon=clipped;
+    });
+    el('polygon',{points:polygon.map(([x,y])=>px(x)+','+py(y)).join(' '),fill:colors[k],'fill-opacity':.1,stroke:'#888','stroke-width':1.5},g);
+  });
+  for(let i=-4;i<=4;i++){
+    line(i,bottom,i,top,{stroke:'#e6e6e6'},g);
+    line(left,i,right,i,{stroke:'#e6e6e6'},g);
+  }
+  // Eigenvalues 1+rho and 1-rho along +45 and -45 degrees.
+  means.forEach(([mx,my],k)=>{
+    for(const s of [2,1]){
+      el('ellipse',{cx:px(mx),cy:py(my),rx:s*scale*Math.sqrt(1+r),ry:s*scale*Math.sqrt(1-r),transform:`rotate(-45 ${px(mx)} ${py(my)})`,fill:colors[k],'fill-opacity':0.055,stroke:colors[k],'stroke-opacity':0.55,'stroke-width':1.5},g);
+    }
+    // Cholesky transform of independent standard normal samples.
+    for(const [a,b] of samples[k]){
+      el('circle',{cx:px(mx+a),cy:py(my+r*a+Math.sqrt(1-r*r)*b),r:5,fill:colors[k],opacity:.65},g);
+    }
+  });
+  // Display selected pair directions through its midpoint.
+  line(mx-dx,my-dy,mx+dx,my+dy,{stroke:'#222','stroke-width':3,'stroke-dasharray':'8 6'},g);
+  line(mx-10*ux,my-10*uy,mx+10*ux,my+10*uy,{stroke:'#159947','stroke-width':4},g);
+  means.forEach(([x,y],k)=>el('circle',{cx:px(x),cy:py(y),r:8,fill:colors[k],stroke:'white','stroke-width':2},g));
+  line(left,top,left,bottom,{stroke:'#888','stroke-width':1.8});
+  line(left,bottom,right,bottom,{stroke:'#888','stroke-width':1.8});
+  el('text',{x:px(left)-15,y:py(top)+5,'text-anchor':'end','font-size':18}).textContent='X₂';
+  el('text',{x:px(right),y:py(bottom)+30,'text-anchor':'end','font-size':18}).textContent='X₁';
+}
+$('pair').addEventListener('change',render);
+$('rho').addEventListener('input',render);
+$('reset').addEventListener('click',()=>{$('rho').value=.7;render();});
+render();
+</script></body></html>
