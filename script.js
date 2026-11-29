@@ -102,7 +102,7 @@ comicImg.style.marginLeft = "auto";
 comicImg.style.marginRight = "auto";
 
 const credit = document.createElement("p");
-credit.innerHTML = `Comic from <a href="https://xkcd.com/${comicNumber}" target="_blank">xkcd #${comicNumber}</a> by Randall Munroe, licensed under <a href="https://creativecommons.org/licenses/by-nc/2.5/" target="_blank">CC BY-NC 2.5</a>.`;
+credit.innerHTML = `Comic from <a href="https://xkcd.com/${comicNumber}" target="_blank">xkcd #${comicNumber}</a> by Randall Munroe, <a href="https://creativecommons.org/licenses/by-nc/2.5/" target="_blank">CC BY-NC 2.5</a>.`;
 credit.style.fontSize = "0.85em";
 credit.style.textAlign = "center";
 credit.style.color = "#555";
